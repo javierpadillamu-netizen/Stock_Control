@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isOpen, lastReading, nowTime, today, validate, type Fields, type ListDef, type RecordItem } from "../schema";
+import { isOpen, lastReading, nowTime, outsideTarget, today, validate, type Fields, type ListDef, type RecordItem } from "../schema";
 import { store } from "../data";
 import { Icon } from "./Icon";
 import { editedRecordFields, newRecordFields, type Author } from "../data/store";
@@ -99,11 +99,14 @@ export function RecordForm({ list, author, editing, onSaved, closed }: Props) {
         : await store.create(list, newRecordFields(toSave, author));
       const when = autoFields.length > 0 ? ` on ${String(toSave.Fecha)} at ${String(toSave.Hora)}` : "";
       const opened = !editing && isOpen(list, toSave) ? ". It stays Open until you close it." : "";
-      setMessage({ ok: true, text: editing ? "Changes saved. The record is now marked as modified." : `Record saved${when}${opened}` });
+      const alerts = list.fields.filter((f) => outsideTarget(f, toSave[f.key])).length;
+      const outside = alerts > 0 ? `. ${alerts} reading${alerts > 1 ? "s" : ""} outside the normal range.` : "";
+      setMessage({ ok: true, text: editing ? `Changes saved. The record is now marked as modified${outside || "."}` : `Record saved${when}${opened}${outside}` });
       if (!editing) {
         // Mantiene fecha y opciones; limpia los numeros para el siguiente registro
         const next = { ...draft };
-        for (const f of list.fields) if (f.type === "number" || f.type === "text") next[f.key] = "";
+        // Las preguntas Yes / No vuelven a quedar sin respuesta
+        for (const f of list.fields) if (f.type === "number" || f.type === "text" || f.buttons) next[f.key] = "";
         // La lectura recien guardada pasa a ser la anterior del siguiente registro
         if (meter) {
           const items = [item, ...(saved ?? [])];

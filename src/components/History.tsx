@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LISTS, closingField, durationMinutes, formatDuration, isOpen, labelFor, today, usageOf, type ListDef, type RecordItem } from "../schema";
+import { LISTS, closingField, durationMinutes, formatDuration, isOpen, labelFor, outsideTarget, targetLabel, today, usageOf, type ListDef, type RecordItem } from "../schema";
 import { store } from "../data";
 import { exportToExcel } from "../data/exportExcel";
 import { RecordForm } from "./RecordForm";
@@ -120,7 +120,11 @@ export function History({ list, author, canEdit }: { list: ListDef; author: Auth
                 // Mientras esta Open no se muestran los campos que se completan al cerrar
                 .filter((f) => !(f.closing && isOpen(list, it.fields)))
                 .map((f) => (
-                <span key={f.key}>
+                <span
+                  key={f.key}
+                  className={outsideTarget(f, it.fields[f.key]) ? "out-of-range" : undefined}
+                  title={f.target && outsideTarget(f, it.fields[f.key]) ? `Outside normal range. Target ${targetLabel(f.target)}` : undefined}
+                >
                   <small>{labelFor(f, it.fields)}</small> {String(it.fields[f.key] ?? "")}
                 </span>
               ))}

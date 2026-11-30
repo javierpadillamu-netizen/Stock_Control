@@ -24,6 +24,9 @@
   --mod-bg: #fbf5e6;
   --mod-border: #d9c38c;
   --mod-text: #6b5419;
+  --warn-bg: #fdf0e1;
+  --warn-border: #e0a458;
+  --warn-text: #8a4b0f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -52,6 +55,9 @@
     --mod-bg: #2a2416;
     --mod-border: #6b5a2c;
     --mod-text: #e2cd93;
+    --warn-bg: #2f2213;
+    --warn-border: #a8702e;
+    --warn-text: #f2c28a;
     color-scheme: dark;
   }
 }
@@ -81,6 +87,9 @@
   --mod-bg: #2a2416;
   --mod-border: #6b5a2c;
   --mod-text: #e2cd93;
+  --warn-bg: #2f2213;
+  --warn-border: #a8702e;
+  --warn-text: #f2c28a;
   color-scheme: dark;
 }
 
@@ -234,6 +243,37 @@ main { padding: 16px 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
 .field .optional { font-weight: 400; color: var(--muted); }
 .field.has-error input, .field.has-error select, .field.has-error textarea { border-color: var(--bad-text); }
 .error { margin: 0; color: var(--bad-text); font-size: 0.82rem; }
+
+/* Target (Normal) y alerta de lectura fuera de rango (no impide guardar) */
+.target { margin: -2px 0 0; color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.field.has-alert input { border-color: var(--warn-border); }
+.target-alert {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.records .out-of-range { color: var(--warn-text); font-weight: 700; }
+
+/* Preguntas Yes / No */
+.choice-buttons { display: flex; gap: 10px; }
+.choice-button {
+  flex: 1;
+  font: inherit;
+  font-weight: 600;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.choice-button.selected { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+.field.has-error .choice-button { border-color: var(--bad-text); }
 
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
   outline: 2px solid var(--focus);
