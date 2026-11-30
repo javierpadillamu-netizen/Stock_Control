@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LISTS, durationMinutes, elapsedMinutes, formatDuration, isOpen, lastReading, optionsFor, usageOf, validate } from "./schema";
+import { LISTS, durationMinutes, elapsedMinutes, formatDuration, isOpen, lastReading, optionsFor, outsideTarget, targetAlert, targetLabel, usageOf, validate } from "./schema";
 import { draftToFields, emptyDraft } from "./form";
 import { closedRecordFields, editedRecordFields, newRecordFields } from "./data/store";
 
@@ -182,5 +182,49 @@ describe("Irrigation en dos pasos (Open / Closed)", () => {
 
   it("cerrar agrega solo la hora de término y quién cerró, sin marcar como modificado", () => {
     expect(closedRecordFields({ HoraTermino: "09:30", LecturaActual: 12 }, { uid: "u1", name: "Ana" })).toEqual({ HoraTermino: "09:30", LecturaActual: 12, CerradoPor: "Ana", closedBy: "u1" });
+  });
+});
+
+describe("Daily Monitoring", () => {
+  const daily = LISTS.dailyMonitoring;
+  const field = (k: string) => daily.fields.find((f) => f.key === k)!;
+  const full = {
+    Fecha: "2026-11-30", Hora: "07:00",
+    Pond5pH: 8, Pond6pH: 7.6, G3OutletpH: 7.2, G3Flow: 1.4,
+    G3CoverGasSteady: "Yes", G3OutletClear: "No", LinePond5InletOK: "Yes", RottenEggSmell: "No",
+    Pond5DOInlet: 2.1, Pond5DOOutlet: 1.5,
+  };
+
+  it("pH incluye ambos extremos del rango", () => {
+    const ph = field("Pond5pH");
+    expect(outsideTarget(ph, 7.8)).toBe(false);
+    expect(outsideTarget(ph, 8.3)).toBe(false);
+    expect(outsideTarget(ph, 7.79)).toBe(true);
+    expect(outsideTarget(ph, 8.31)).toBe(true);
+    expect(targetAlert(ph, 7.6)).toBe("Outside normal range. Reading 7.6, target 7.8–8.3.");
+    expect(targetLabel(field("G3OutletpH").target!)).toBe("7.0–7.4");
+  });
+
+  it("DO debe ser estrictamente mayor que 1.0 mg/L", () => {
+    const d = field("Pond5DOOutlet");
+    expect(outsideTarget(d, 1.0)).toBe(true);
+    expect(outsideTarget(d, 0.4)).toBe(true);
+    expect(outsideTarget(d, 1.01)).toBe(false);
+    expect(targetAlert(d, 1)).toBe("Outside normal range. Reading 1, target > 1.0 mg/L.");
+  });
+
+  it("solo los cinco campos de pH y DO tienen target", () => {
+    expect(daily.fields.filter((f) => f.target).map((f) => f.key)).toEqual(["Pond5pH", "Pond6pH", "G3OutletpH", "Pond5DOInlet", "Pond5DOOutlet"]);
+  });
+
+  it("las alertas no impiden guardar", () => {
+    expect(validate(daily, { ...full, Pond5pH: 6.5, Pond5DOInlet: 0.2 })).toEqual({});
+  });
+
+  it("las preguntas Yes / No empiezan sin respuesta y son obligatorias", () => {
+    const draft = emptyDraft(daily);
+    expect(draft.G3CoverGasSteady).toBe("");
+    expect(validate(daily, { ...full, RottenEggSmell: null })).toHaveProperty("RottenEggSmell");
+    expect(validate(daily, { ...full, RottenEggSmell: "Maybe" })).toHaveProperty("RottenEggSmell");
   });
 });

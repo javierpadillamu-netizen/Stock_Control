@@ -1,4 +1,4 @@
-import { labelFor, optionsFor, type FieldDef, type Fields } from "../schema";
+import { labelFor, optionsFor, targetAlert, targetLabel, type FieldDef, type Fields } from "../schema";
 
 interface Props {
   field: FieldDef;
@@ -13,8 +13,28 @@ export function FieldInput({ field, value, values, error, hint, onChange }: Prop
   const id = `f-${field.key}`;
   const max = field.max?.(values);
   const current = values[field.key];
+  const alert = targetAlert(field, current, value.trim());
   let input;
-  if (field.type === "choice") {
+  if (field.type === "choice" && field.buttons) {
+    // Yes / No: ambas opciones visibles y ninguna elegida hasta que se toca una
+    const options = optionsFor(field, values);
+    input = (
+      <div className="choice-buttons" role="radiogroup" aria-labelledby={`${id}-label`}>
+        {options.map((o) => (
+          <button
+            key={o}
+            type="button"
+            role="radio"
+            aria-checked={value === o}
+            className={value === o ? "choice-button selected" : "choice-button"}
+            onClick={() => onChange(o)}
+          >
+            {o}
+          </button>
+        ))}
+      </div>
+    );
+  } else if (field.type === "choice") {
     const options = optionsFor(field, values);
     input = (
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} disabled={options.length === 0}>
@@ -38,13 +58,19 @@ export function FieldInput({ field, value, values, error, hint, onChange }: Prop
     input = <input id={id} type={field.type} value={value} onChange={(e) => onChange(e.target.value)} />;
   }
   return (
-    <div className={error ? "field has-error" : "field"}>
-      <label htmlFor={id}>
+    <div className={error ? "field has-error" : alert ? "field has-alert" : "field"}>
+      <label id={`${id}-label`} htmlFor={field.buttons ? undefined : id}>
         {labelFor(field, values)}
         {field.optional && <span className="optional"> (optional)</span>}
       </label>
+      {field.target && <p className="target">Target (Normal): {targetLabel(field.target)}</p>}
       {input}
       {error && <p className="error">{error}</p>}
+      {!error && alert && (
+        <p className="target-alert" role="status">
+          {alert}
+        </p>
+      )}
       {!error && hint && <p className="hint field-hint">{hint}</p>}
       {!error && max !== undefined && (
         <p className="hint field-hint">

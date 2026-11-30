@@ -1,4 +1,4 @@
-import { usageOf, type ListDef, type RecordItem } from "../schema";
+import { outsideTarget, usageOf, type ListDef, type RecordItem } from "../schema";
 
 export interface Sheet {
   list: ListDef;
@@ -63,6 +63,9 @@ function addSheet(ws: Worksheet, list: ListDef, items: RecordItem[]) {
       else cell.value = result;
     }
     if (f.Modificado) row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF2CC" } };
+    // Lecturas fuera del rango normal (Daily Monitoring) en rojo
+    for (const d of list.fields)
+      if (outsideTarget(d, f[d.key])) row.getCell(d.key).font = { bold: true, color: { argb: "FFC0392B" } };
   }
 
   for (const d of list.fields) if (d.type === "date") ws.getColumn(d.key).numFmt = "dd-mm-yyyy";

@@ -118,9 +118,22 @@ export interface FieldDef {
   // Se completa al cerrar el registro (hora de termino y lectura actual de Irrigation): no aparece
   // al crearlo. Mientras la hora de termino esta vacia, el registro queda abierto (Open)
   closing?: boolean;
+  // Se elige tocando una de las opciones (Yes / No), sin ninguna preseleccionada
+  buttons?: boolean;
+  // Rango normal de la lectura. Fuera de el se muestra una alerta, pero se puede guardar igual
+  target?: Target;
 }
 
-export type ListKey = "irrigation" | "river" | "wastewater" | "ponds" | "surfaceMonitoring" | "productionStock" | "stockOnhand" | "pits";
+// Rango normal: min y max incluyen los extremos (pH 7.8–8.3); above exige un valor
+// estrictamente mayor (DO > 1.0 mg/L)
+export interface Target {
+  min?: number;
+  max?: number;
+  above?: number;
+  unit?: string;
+}
+
+export type ListKey = "irrigation" | "river" | "wastewater" | "ponds" | "surfaceMonitoring" | "dailyMonitoring" | "productionStock" | "stockOnhand" | "pits";
 
 // Lectura de medidor: el consumo es la lectura actual menos la anterior. Al registrar,
 // la lectura anterior se completa con la ultima lectura actual guardada para la misma
@@ -140,6 +153,8 @@ export interface ListDef {
   fields: FieldDef[];
   meter?: MeterDef;
 }
+
+const YES_NO = ["Yes", "No"];
 
 const fecha: FieldDef = { key: "Fecha", label: "Date", type: "date" };
 const hora: FieldDef = { key: "Hora", label: "Time", type: "time" };
@@ -240,6 +255,25 @@ export const LISTS: Record<ListKey, ListDef> = {
       { key: "Comments", label: "Comments", type: "text", optional: true, multiline: true },
     ],
   },
+  dailyMonitoring: {
+    key: "dailyMonitoring",
+    title: "Daily Monitoring",
+    flow: "Water",
+    fields: [
+      { ...fecha, auto: true },
+      { ...hora, auto: true },
+      { key: "Pond5pH", label: "Pond 5 pH (Inlet End)", type: "number", target: { min: 7.8, max: 8.3 } },
+      { key: "Pond6pH", label: "Pond 6 pH", type: "number", target: { min: 7.5, max: 7.8 } },
+      { key: "G3OutletpH", label: "G3 Outlet pH", type: "number", target: { min: 7.0, max: 7.4 } },
+      { key: "G3Flow", label: "G3 Flow (ML/day)", type: "number" },
+      { key: "G3CoverGasSteady", label: "G3 Cover Lifted / Gas Steady?", type: "choice", options: YES_NO, buttons: true },
+      { key: "G3OutletClear", label: "G3 Outlet Water Clear?", type: "choice", options: YES_NO, buttons: true },
+      { key: "LinePond5InletOK", label: "Line & Pond 5 Inlet OK?", type: "choice", options: YES_NO, buttons: true },
+      { key: "RottenEggSmell", label: "Strong Rotten-Egg Smell?", type: "choice", options: YES_NO, buttons: true },
+      { key: "Pond5DOInlet", label: "Pond 5 DO (Inlet End) (mg/L)", type: "number", target: { above: 1.0, unit: "mg/L" } },
+      { key: "Pond5DOOutlet", label: "Pond 5 DO (Outlet End) (mg/L)", type: "number", target: { above: 1.0, unit: "mg/L" } },
+    ],
+  },
   productionStock: { key: "productionStock", title: "Production Stock", flow: "Stock", fields: stockFields },
   stockOnhand: { key: "stockOnhand", title: "Stock Onhand", flow: "Stock", fields: stockFields },
   pits: {
@@ -264,6 +298,34 @@ export interface RecordItem {
   id: string;
   created: string; // ISO, fecha de ingreso
   fields: Fields;
+}
+
+// Texto del rango normal: "7.8–8.3" o "> 1.0 mg/L"
+export function targetLabel(t: Target): string {
+  const unit = t.unit ? ` ${t.unit}` : "";
+  const n = (x: number) => x.toFixed(Math.max(1, (String(x).split(".")[1] ?? "").length));
+  if (t.above !== undefined) return `> ${n(t.above)}${unit}`;
+  if (t.min !== undefined && t.max !== undefined) return `${n(t.min)}–${n(t.max)}${unit}`;
+  if (t.min !== undefined) return `≥ ${n(t.min)}${unit}`;
+  if (t.max !== undefined) return `≤ ${n(t.max)}${unit}`;
+  return "";
+}
+
+// La lectura esta fuera del rango normal. Un campo vacio o sin rango no tiene alerta.
+export function outsideTarget(field: FieldDef, value: FieldValue | undefined): boolean {
+  const t = field.target;
+  if (!t || typeof value !== "number" || !Number.isFinite(value)) return false;
+  if (t.above !== undefined && !(value > t.above)) return true;
+  if (t.min !== undefined && value < t.min) return true;
+  if (t.max !== undefined && value > t.max) return true;
+  return false;
+}
+
+// Alerta junto al campo: "Outside normal range. Reading 7.6, target 7.8–8.3."
+// shown es la lectura tal como se escribio (1.0 y no 1)
+export function targetAlert(field: FieldDef, value: FieldValue | undefined, shown?: string): string | null {
+  if (!field.target || !outsideTarget(field, value)) return null;
+  return `Outside normal range. Reading ${shown || String(value)}, target ${targetLabel(field.target)}.`;
 }
 
 export function labelFor(field: FieldDef, values: Fields): string {
