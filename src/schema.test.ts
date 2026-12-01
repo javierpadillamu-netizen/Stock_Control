@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LISTS, durationMinutes, elapsedMinutes, formatDuration, isOpen, lastReading, optionsFor, outsideTarget, targetAlert, targetLabel, usageOf, validate } from "./schema";
+import { LISTS, durationHours, durationMinutes, elapsedMinutes, formatDuration, isOpen, lastReading, optionsFor, outsideTarget, targetAlert, targetLabel, usageOf, validate } from "./schema";
 import { draftToFields, emptyDraft } from "./form";
 import { closedRecordFields, editedRecordFields, newRecordFields } from "./data/store";
 
@@ -226,5 +226,23 @@ describe("Daily Monitoring", () => {
     expect(draft.G3CoverGasSteady).toBe("");
     expect(validate(daily, { ...full, RottenEggSmell: null })).toHaveProperty("RottenEggSmell");
     expect(validate(daily, { ...full, RottenEggSmell: "Maybe" })).toHaveProperty("RottenEggSmell");
+  });
+});
+
+describe("horas de irrigacion en el Excel", () => {
+  it("calcula End - Start en horas con decimales", () => {
+    expect(durationHours(irrigation, { HoraInicio: "06:00", HoraTermino: "08:30" })).toBe(2.5);
+    expect(durationHours(irrigation, { HoraInicio: "07:10", HoraTermino: "07:30" })).toBe(0.33);
+  });
+
+  it("si termina despues de medianoche, cuenta hasta el dia siguiente", () => {
+    expect(durationHours(irrigation, { HoraInicio: "22:00", HoraTermino: "06:00" })).toBe(8);
+    expect(durationHours(irrigation, { HoraInicio: "23:30", HoraTermino: "01:15" })).toBe(1.75);
+  });
+
+  it("queda vacio mientras la irrigacion sigue abierta", () => {
+    expect(durationHours(irrigation, { HoraInicio: "06:00", HoraTermino: null })).toBeNull();
+    expect(durationHours(irrigation, { HoraInicio: "06:00", HoraTermino: "" })).toBeNull();
+    expect(durationHours(LISTS.river, { Hora: "06:00" })).toBeNull();
   });
 });
