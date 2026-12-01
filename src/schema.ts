@@ -146,12 +146,20 @@ export interface MeterDef {
   legacyKey?: string; // campo de los registros antiguos que ya traian el consumo
 }
 
+// Duracion entre dos horas del registro, en horas con decimales (columna del Excel)
+export interface DurationDef {
+  start: string; // clave de la hora de inicio
+  end: string; // clave de la hora de termino
+  label: string; // columna en el Excel
+}
+
 export interface ListDef {
   key: ListKey;
   title: string; // nombre de la lista en SharePoint
   flow: "Water" | "Stock" | "Pits";
   fields: FieldDef[];
   meter?: MeterDef;
+  duration?: DurationDef;
 }
 
 const YES_NO = ["Yes", "No"];
@@ -206,6 +214,7 @@ export const LISTS: Record<ListKey, ListDef> = {
       usageLabel: "Used (ML)",
       legacyKey: "Ml",
     },
+    duration: { start: "HoraInicio", end: "HoraTermino", label: "Hours" },
   },
   river: {
     key: "river",
@@ -434,6 +443,16 @@ export function durationMinutes(start: FieldValue, end: FieldValue): number | nu
   const b = minutesOf(end);
   if (a === null || b === null) return null;
   return b >= a ? b - a : b + 24 * 60 - a;
+}
+
+// Horas con decimales entre inicio y termino (8.5). Solo hay una fecha (la de inicio), asi que
+// si el termino es menor que el inicio se entiende que termino al dia siguiente.
+// Vacio mientras la irrigacion sigue abierta.
+export function durationHours(list: ListDef, fields: Fields): number | null {
+  const d = list.duration;
+  if (!d) return null;
+  const min = durationMinutes(fields[d.start], fields[d.end]);
+  return min === null ? null : Math.round((min / 60) * 100) / 100;
 }
 
 export function formatDuration(minutes: number): string {
