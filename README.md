@@ -61,6 +61,18 @@ El flujo `.github/workflows/deploy.yml` prueba, compila y publica la app en cada
 1. En el repositorio, ve a **Settings > Pages** y elige **GitHub Actions** como origen.
 2. Haz push a `main`. En la pestaña **Actions** se ve el avance; al terminar, la app queda en `https://tu-usuario.github.io/<repositorio>/`.
 
+### Reglas de Firestore automáticas
+
+Cada vez que se agrega una lista nueva (por ejemplo Daily Monitoring), `firestore.rules` cambia y hay que publicarlo en Firebase; si no, la app muestra *"Your account does not have permission to do this."* en esa lista. El mismo flujo publica las reglas solo, si le das acceso una vez:
+
+1. En Firebase, **Configuración del proyecto > Cuentas de servicio > Generar nueva clave privada**. Se descarga un archivo `.json`.
+2. En GitHub, **Settings > Secrets and variables > Actions > New repository secret**, con nombre `FIREBASE_SERVICE_ACCOUNT` y como valor el contenido completo del `.json`. Después borra el archivo de tu computador.
+3. En **Actions**, vuelve a ejecutar el último flujo (**Re-run all jobs**) o haz push a `main`.
+
+Si el paso **rules** falla por permisos, en Google Cloud > IAM dale a esa cuenta de servicio el rol **Firebase Rules Admin**.
+
+Sin ese secreto, el paso de reglas solo deja un aviso y hay que pegar `firestore.rules` a mano en **Firestore Database > Reglas > Publicar**.
+
 En el celular, abre la dirección y elige **Agregar a pantalla de inicio** para usarla como app.
 
 ## Probarla en tu computador
@@ -104,6 +116,6 @@ Para agregar un área, un pond o un producto, edita `src/schema.ts`.
 
 - Los perfiles de las cuentas están en la colección `users`, con `name`, `email` y `role`.
 - En modo demo cualquier correo entra como Admin y todo queda en el navegador.
-- Cada lista es una colección de Firestore: `irrigation`, `river`, `wastewater`, `ponds`, `productionStock`, `stockOnhand` y `pits`. Las reglas aún permiten leer `stock`, la colección anterior a la separación.
+- Cada lista es una colección de Firestore: `irrigation`, `river`, `wastewater`, `ponds`, `surfaceMonitoring`, `dailyMonitoring`, `productionStock`, `stockOnhand` y `pits`. Las reglas aún permiten leer `stock`, la colección anterior a la separación.
 - La fecha se guarda como texto `AAAA-MM-DD` y la hora como `hh:mm`, para que no cambien con la zona horaria.
 - El historial pide a Firebase solo los registros del rango de fechas elegido.
