@@ -49,10 +49,10 @@ function addSheet(ws: Worksheet, list: ListDef, items: RecordItem[]) {
     const row = ws.addRow({
       ...Object.fromEntries(list.fields.map((d) => [d.key, d.type === "date" ? toDate(f[d.key]) : f[d.key]])),
       Title: f.Title,
-      _created: new Date(item.created),
+      _created: toLocalDateTime(item.created),
       Modificado: f.Modificado ? "Yes" : "No",
       ModificadoPor: f.ModificadoPor,
-      FechaModificacion: typeof f.FechaModificacion === "string" ? new Date(f.FechaModificacion) : null,
+      FechaModificacion: toLocalDateTime(f.FechaModificacion),
     });
     // Consumo: formula Current - Previous, para que se recalcule si se corrige una lectura en el Excel.
     // Los registros antiguos sin lecturas muestran el consumo que traian.
@@ -85,4 +85,14 @@ function toDate(v: unknown) {
   if (typeof v !== "string") return null;
   const [y, m, d] = v.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d));
+}
+
+// Instante ISO (UTC) a fecha y hora de Excel en la hora local del equipo.
+// Excel no tiene zona horaria y ExcelJS escribe las fechas en UTC, asi que se
+// pasan los componentes locales como si fueran UTC (p. ej. Brisbane, UTC+10).
+export function toLocalDateTime(v: unknown) {
+  if (typeof v !== "string") return null;
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return null;
+  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()));
 }
