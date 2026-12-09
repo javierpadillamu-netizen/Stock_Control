@@ -37,6 +37,13 @@ export const SAMPLE_SITES: Record<string, string> = {
   "Trap Dam South": "TDS",
 };
 
+// Puntos de muestreo de Water Quality. Los ponds se miden a la entrada (In) y a la salida (Out)
+// con DO; el resto solo a la salida (Out) y sin DO.
+export const SAMPLE_POINTS = ["Hydrolysis Tank", "G2", "G3", "Labyrinth", "Pond 5", "Pond 6", "Pond 7", "Pond 8", "Pond 9"];
+const OUT_ONLY_POINTS = ["Hydrolysis Tank", "G2", "G3", "Labyrinth"];
+export const isPondPoint = (v: Fields) => typeof v.SamplePoint === "string" && SAMPLE_POINTS.includes(v.SamplePoint) && !OUT_ONLY_POINTS.includes(v.SamplePoint);
+const hasSamplePoint = (v: Fields) => typeof v.SamplePoint === "string" && SAMPLE_POINTS.includes(v.SamplePoint);
+
 // Ponds desde donde se riega en Irrigation
 export const IRRIGATION_PONDS = ["8", "9"];
 
@@ -122,6 +129,14 @@ export interface FieldDef {
   buttons?: boolean;
   // Rango normal de la lectura. Fuera de el se muestra una alerta, pero se puede guardar igual
   target?: Target;
+  // El campo solo aplica segun otros campos (lecturas In y DO solo en los ponds de Water Quality).
+  // Si no aplica, no se muestra, no se valida y se guarda vacio.
+  showIf?: (values: Fields) => boolean;
+}
+
+// El campo aplica a este registro (no tiene showIf, o su condicion se cumple)
+export function applies(field: FieldDef, values: Fields): boolean {
+  return !field.showIf || field.showIf(values);
 }
 
 // Rango normal: min y max incluyen los extremos (pH 7.8–8.3); above exige un valor
@@ -133,7 +148,7 @@ export interface Target {
   unit?: string;
 }
 
-export type ListKey = "irrigation" | "river" | "wastewater" | "ponds" | "surfaceMonitoring" | "dailyMonitoring" | "productionStock" | "stockOnhand" | "pits";
+export type ListKey = "irrigation" | "river" | "wastewater" | "ponds" | "surfaceMonitoring" | "dailyMonitoring" | "waterQuality" | "productionStock" | "stockOnhand" | "pits";
 
 // Lectura de medidor: el consumo es la lectura actual menos la anterior. Al registrar,
 // la lectura anterior se completa con la ultima lectura actual guardada para la misma
@@ -283,6 +298,24 @@ export const LISTS: Record<ListKey, ListDef> = {
       { key: "Pond5DOOutlet", label: "Pond 5 DO (Outlet End) (mg/L)", type: "number", target: { above: 1.0, unit: "mg/L" } },
     ],
   },
+  waterQuality: {
+    key: "waterQuality",
+    title: "Water Quality",
+    flow: "Water",
+    fields: [
+      { ...fecha, auto: true },
+      { ...hora, auto: true },
+      { key: "SamplePoint", label: "Sample Point", type: "choice", options: SAMPLE_POINTS },
+      { key: "pHIn", label: "pH In", type: "number", showIf: isPondPoint },
+      { key: "ECIn", label: "EC In (uS)", type: "number", showIf: isPondPoint },
+      { key: "TempIn", label: "Temperature In (°C)", type: "number", signed: true, showIf: isPondPoint },
+      { key: "DOIn", label: "DO In (mg/L)", type: "number", showIf: isPondPoint },
+      { key: "pHOut", label: "pH Out", type: "number", showIf: hasSamplePoint },
+      { key: "ECOut", label: "EC Out (uS)", type: "number", showIf: hasSamplePoint },
+      { key: "TempOut", label: "Temperature Out (°C)", type: "number", signed: true, showIf: hasSamplePoint },
+      { key: "DOOut", label: "DO Out (mg/L)", type: "number", showIf: isPondPoint },
+    ],
+  },
   productionStock: { key: "productionStock", title: "Production Stock", flow: "Stock", fields: stockFields },
   stockOnhand: { key: "stockOnhand", title: "Stock Onhand", flow: "Stock", fields: stockFields },
   pits: {
@@ -360,6 +393,7 @@ const isEmpty = (v: FieldValue | undefined) => v === null || v === undefined || 
 export function validate(list: ListDef, values: Fields, opts: { closing?: boolean } = {}): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const f of list.fields) {
+    if (!applies(f, values)) continue;
     const v = values[f.key];
     if (isEmpty(v)) {
       if (f.optional || (f.closing && !opts.closing)) continue;
