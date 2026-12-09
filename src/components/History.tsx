@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LISTS, closingField, durationMinutes, formatDuration, isOpen, labelFor, outsideTarget, targetLabel, today, usageOf, type ListDef, type RecordItem } from "../schema";
+import { LISTS, applies, closingField, durationMinutes, formatDuration, isOpen, labelFor, outsideTarget, targetLabel, today, usageOf, type ListDef, type RecordItem } from "../schema";
 import { store } from "../data";
 import { exportToExcel } from "../data/exportExcel";
 import { RecordForm } from "./RecordForm";
@@ -118,7 +118,8 @@ export function History({ list, author, canEdit }: { list: ListDef; author: Auth
                 (isOpen(list, it.fields) ? <span className="status open">Open</span> : <span className="status closed">Closed</span>)}
               {list.fields
                 // Mientras esta Open no se muestran los campos que se completan al cerrar
-                .filter((f) => !(f.closing && isOpen(list, it.fields)))
+                // ni los que no aplican al registro (lecturas In y DO fuera de los ponds)
+                .filter((f) => !(f.closing && isOpen(list, it.fields)) && applies(f, it.fields))
                 .map((f) => (
                 <span
                   key={f.key}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LISTS, durationHours, durationMinutes, elapsedMinutes, formatDuration, isOpen, lastReading, optionsFor, outsideTarget, targetAlert, targetLabel, usageOf, validate } from "./schema";
+import { LISTS, applies, durationHours, durationMinutes, elapsedMinutes, formatDuration, isOpen, lastReading, optionsFor, outsideTarget, targetAlert, targetLabel, usageOf, validate } from "./schema";
 import { draftToFields, emptyDraft } from "./form";
 import { closedRecordFields, editedRecordFields, newRecordFields } from "./data/store";
 
@@ -244,5 +244,37 @@ describe("horas de irrigacion en el Excel", () => {
     expect(durationHours(irrigation, { HoraInicio: "06:00", HoraTermino: null })).toBeNull();
     expect(durationHours(irrigation, { HoraInicio: "06:00", HoraTermino: "" })).toBeNull();
     expect(durationHours(LISTS.river, { Hora: "06:00" })).toBeNull();
+  });
+});
+
+describe("Water Quality", () => {
+  const wq = LISTS.waterQuality;
+  const shown = (values: Record<string, unknown>) =>
+    wq.fields.filter((f) => !f.auto && applies(f, values as never)).map((f) => f.key);
+
+  it("Sample Point tiene los nueve puntos", () => {
+    expect(wq.fields.find((f) => f.key === "SamplePoint")!.options).toEqual(["Hydrolysis Tank", "G2", "G3", "Labyrinth", "Pond 5", "Pond 6", "Pond 7", "Pond 8", "Pond 9"]);
+  });
+
+  it("Hydrolysis Tank, G2, G3 y Labyrinth solo piden pH, EC y Temperature a la salida", () => {
+    for (const p of ["Hydrolysis Tank", "G2", "G3", "Labyrinth"])
+      expect(shown({ SamplePoint: p })).toEqual(["SamplePoint", "pHOut", "ECOut", "TempOut"]);
+  });
+
+  it("los ponds 5 a 9 piden pH, EC, Temperature y DO a la entrada y a la salida", () => {
+    for (const p of ["Pond 5", "Pond 6", "Pond 7", "Pond 8", "Pond 9"])
+      expect(shown({ SamplePoint: p })).toEqual(["SamplePoint", "pHIn", "ECIn", "TempIn", "DOIn", "pHOut", "ECOut", "TempOut", "DOOut"]);
+  });
+
+  it("sin Sample Point solo se muestra el selector", () => {
+    expect(shown({ SamplePoint: null })).toEqual(["SamplePoint"]);
+  });
+
+  it("valida solo los campos que aplican", () => {
+    const base = { Fecha: "2026-12-09", Hora: "08:00" };
+    expect(validate(wq, { ...base, SamplePoint: "G2", pHOut: 7.1, ECOut: 1200, TempOut: 24.5 })).toEqual({});
+    expect(Object.keys(validate(wq, { ...base, SamplePoint: "Pond 7", pHOut: 7.1, ECOut: 1200, TempOut: 24.5 })).sort()).toEqual(["DOIn", "DOOut", "ECIn", "TempIn", "pHIn"]);
+    expect(validate(wq, { ...base, SamplePoint: "Pond 7", pHIn: 7.5, ECIn: 900, TempIn: 23, DOIn: 2.2, pHOut: 7.1, ECOut: 1200, TempOut: 24.5, DOOut: 1.8 })).toEqual({});
+    expect(validate(wq, { ...base, SamplePoint: null })).toHaveProperty("SamplePoint");
   });
 });

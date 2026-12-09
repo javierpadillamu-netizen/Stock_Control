@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isOpen, lastReading, nowTime, outsideTarget, today, validate, type Fields, type ListDef, type RecordItem } from "../schema";
+import { applies, isOpen, lastReading, nowTime, outsideTarget, today, validate, type Fields, type ListDef, type RecordItem } from "../schema";
 import { store } from "../data";
 import { Icon } from "./Icon";
 import { editedRecordFields, newRecordFields, type Author } from "../data/store";
@@ -27,12 +27,15 @@ export function RecordForm({ list, author, editing, onSaved, closed }: Props) {
   const autoFields = editing ? [] : list.fields.filter((f) => f.auto);
   const computedFields = list.fields.filter((f) => f.computed);
   // El campo de cierre (End time) solo aparece al editar; al registrar, el registro queda abierto
-  const visible = list.fields.filter((f) => !autoFields.includes(f) && !f.computed && (editing || !f.closing));
   const values = draftToFields(list, draft);
+  // Los campos que no aplican (lecturas In y DO fuera de los ponds) no se muestran
+  const visible = list.fields.filter((f) => !autoFields.includes(f) && !f.computed && (editing || !f.closing) && applies(f, values));
   function stamp(fields: Fields): Fields {
     const out = { ...fields };
     for (const f of autoFields) out[f.key] = f.type === "date" ? today() : nowTime();
     for (const f of computedFields) out[f.key] = f.computed!(out);
+    // Un campo que no aplica se guarda vacio, aunque se haya escrito antes de cambiar la opcion
+    for (const f of list.fields) if (!applies(f, out)) out[f.key] = null;
     return out;
   }
   const meter = list.meter;

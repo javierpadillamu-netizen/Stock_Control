@@ -2,7 +2,7 @@
 
 App web para el celular que digitaliza el registro diario de tres flujos:
 
-- **Water:** Irrigation (por pond, área y subárea), River, Waste Water, Ponds, Surface Monitoring y Daily Monitoring (pH, DO y revisión de la laguna G3, con alerta cuando una lectura sale del rango normal)
+- **Water:** Irrigation (por pond, área y subárea), River, Waste Water, Ponds, Surface Monitoring y Daily Monitoring (pH, DO y revisión de la laguna G3, con alerta cuando una lectura sale del rango normal) y Water Quality (pH, EC, temperatura y DO por Sample Point: Hydrolysis Tank, G2, G3 y Labyrinth solo a la salida; Ponds 5 a 9 a la entrada y a la salida)
 - **Stock:** Production Stock o Stock Onhand, por turno, almacenamiento y producto, en Tn
 - **Pits:** cantidad de producto por turno y pit, en Tn
 
