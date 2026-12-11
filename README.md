@@ -23,6 +23,14 @@ Desde el historial se exporta a Excel una lista, o **todas las listas en un solo
 
 Estos valores no son secretos y pueden ir en GitHub: la base de datos la protegen las reglas.
 
+### Publicar las reglas automáticamente
+
+El workflow `.github/workflows/firestore-rules.yml` publica `firestore.rules` en Firebase cada vez que cambia en `main` (y se puede ejecutar a mano en **Actions > Publicar reglas de Firestore > Run workflow**). Necesita una clave de cuenta de servicio, una sola vez:
+
+1. En [Google Cloud > IAM > Cuentas de servicio](https://console.cloud.google.com/iam-admin/serviceaccounts?project=records-e5f57) pulsa **Crear cuenta de servicio**, ponle de nombre `github-reglas` y dale los roles **Firebase Rules Admin** y **Service Usage Consumer**.
+2. Abre la cuenta creada > **Claves > Agregar clave > Crear clave nueva > JSON**. Se descarga un archivo `.json`.
+3. En GitHub, en el repositorio: **Settings > Secrets and variables > Actions > New repository secret**. Nombre `FIREBASE_SERVICE_ACCOUNT`, y como valor pega todo el contenido del `.json`. Después borra el archivo del computador.
+
 ## Cuentas y roles
 
 Cada persona crea su cuenta desde la app con **Create an account** (nombre, correo y contraseña). La cuenta queda **Pending** y no ve nada hasta que un admin le asigna un rol:
