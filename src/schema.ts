@@ -41,6 +41,8 @@ export const SAMPLE_SITES: Record<string, string> = {
 // con DO; el resto solo a la salida (Out) y sin DO.
 export const SAMPLE_POINTS = ["Hydrolysis Tank", "G2", "G3", "Labyrinth", "Pond 5", "Pond 6", "Pond 7", "Pond 8", "Pond 9"];
 const OUT_ONLY_POINTS = ["Hydrolysis Tank", "G2", "G3", "Labyrinth"];
+// Puntos de Water Quality donde se sacan fotos
+export const PHOTO_POINTS = ["Labyrinth", "Pond 5", "Pond 6", "Pond 7", "Pond 8", "Pond 9"];
 export const isPondPoint = (v: Fields) => typeof v.SamplePoint === "string" && SAMPLE_POINTS.includes(v.SamplePoint) && !OUT_ONLY_POINTS.includes(v.SamplePoint);
 const hasSamplePoint = (v: Fields) => typeof v.SamplePoint === "string" && SAMPLE_POINTS.includes(v.SamplePoint);
 
@@ -175,6 +177,18 @@ export interface ListDef {
   fields: FieldDef[];
   meter?: MeterDef;
   duration?: DurationDef;
+  // Cuantas fotos se pueden adjuntar a cada registro. Sin este valor, el formulario no ofrece fotos.
+  photos?: number;
+  // Las fotos solo se ofrecen segun otros campos (en Water Quality, solo en Labyrinth y Ponds 5 a 9)
+  photosIf?: (values: Fields) => boolean;
+}
+
+// Fotos por registro en los formularios que las ofrecen
+export const MAX_PHOTOS = 3;
+
+// El formulario ofrece fotos para estos valores
+export function photosApply(list: ListDef, values: Fields): boolean {
+  return !!list.photos && (!list.photosIf || list.photosIf(values));
 }
 
 const YES_NO = ["Yes", "No"];
@@ -256,6 +270,7 @@ export const LISTS: Record<ListKey, ListDef> = {
   },
   surfaceMonitoring: {
     key: "surfaceMonitoring",
+    photos: MAX_PHOTOS,
     title: "Surface Monitoring",
     flow: "Water",
     fields: [
@@ -300,6 +315,8 @@ export const LISTS: Record<ListKey, ListDef> = {
   },
   waterQuality: {
     key: "waterQuality",
+    photos: MAX_PHOTOS,
+    photosIf: (v) => typeof v.SamplePoint === "string" && PHOTO_POINTS.includes(v.SamplePoint),
     title: "Water Quality",
     flow: "Water",
     fields: [

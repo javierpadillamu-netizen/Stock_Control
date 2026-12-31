@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { applies, isOpen, lastReading, nowTime, outsideTarget, today, validate, type Fields, type ListDef, type RecordItem } from "../schema";
+import { applies, isOpen, photosApply, lastReading, nowTime, outsideTarget, today, validate, type Fields, type ListDef, type RecordItem } from "../schema";
 import { store } from "../data";
 import { Icon } from "./Icon";
-import { editedRecordFields, newRecordFields, type Author } from "../data/store";
+import { editedRecordFields, newRecordFields, photoCount, type Author } from "../data/store";
+import { PhotoPicker } from "./Photos";
 import { draftFrom, draftToFields, emptyDraft } from "../form";
 import { FieldInput } from "./FieldInput";
 import { authErrorMessage } from "../auth";
@@ -22,6 +23,9 @@ export function RecordForm({ list, author, editing, onSaved, closed }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // Fotos nuevas, ya comprimidas, que se guardan con el registro
+  const [photos, setPhotos] = useState<string[]>([]);
+  const savedPhotos = editing ? photoCount(editing.fields) : 0;
 
   // Fecha y hora automaticas: al registrar no se muestran y toman el momento en que se guarda
   const autoFields = editing ? [] : list.fields.filter((f) => f.auto);
@@ -97,14 +101,37 @@ export function RecordForm({ list, author, editing, onSaved, closed }: Props) {
     }
     setSaving(true);
     try {
+      // Las fotos se guardan primero, con el id del registro, y el registro guarda cuantas quedaron.
+      // Asi, si se corta la señal a mitad de camino, el registro no anuncia fotos que no estan.
+      const recordId = editing ? editing.id : store.newId();
+      let added = 0;
+      let photoError: unknown = null;
+      for (const p of photosApply(list, toSave) ? photos : []) {
+        try {
+          await store.addPhoto(list, recordId, p, author);
+          added++;
+        } catch (e) {
+          photoError = e;
+          break;
+        }
+      }
+      const withPhotos: Fields = { ...toSave };
+      if (savedPhotos + added > 0) withPhotos.Fotos = savedPhotos + added;
       const item = editing
-        ? await store.update(list, editing.id, editedRecordFields(toSave, author))
-        : await store.create(list, newRecordFields(toSave, author));
+        ? await store.update(list, editing.id, editedRecordFields(withPhotos, author))
+        : await store.create(list, newRecordFields(withPhotos, author), recordId);
+      const failed = (photosApply(list, toSave) ? photos.length : 0) - added;
+      const photoNote = failed > 0 ? ` ${failed} photo${failed > 1 ? "s" : ""} could not be saved (${authErrorMessage(photoError)}).` : "";
+      setPhotos([]);
       const when = autoFields.length > 0 ? ` on ${String(toSave.Fecha)} at ${String(toSave.Hora)}` : "";
       const opened = !editing && isOpen(list, toSave) ? ". It stays Open until you close it." : "";
       const alerts = list.fields.filter((f) => outsideTarget(f, toSave[f.key])).length;
       const outside = alerts > 0 ? `. ${alerts} reading${alerts > 1 ? "s" : ""} outside the normal range.` : "";
-      setMessage({ ok: true, text: editing ? `Changes saved. The record is now marked as modified${outside || "."}` : `Record saved${when}${opened}${outside}` });
+      const withCount = added > 0 ? ` with ${added} photo${added > 1 ? "s" : ""}` : "";
+      setMessage({
+        ok: failed === 0,
+        text: (editing ? `Changes saved${withCount}. The record is now marked as modified${outside || "."}` : `Record saved${withCount}${when}${opened}${outside}`) + photoNote,
+      });
       if (!editing) {
         // Mantiene fecha y opciones; limpia los numeros para el siguiente registro
         const next = { ...draft };
@@ -169,6 +196,17 @@ export function RecordForm({ list, author, editing, onSaved, closed }: Props) {
           onChange={(v) => change(f.key, v)}
         />
       ))}
+      {list.photos && photosApply(list, values) && (
+        <PhotoPicker
+          photos={photos}
+          max={list.photos}
+          already={savedPhotos}
+          onChange={(p) => {
+            setPhotos(p);
+            setMessage(null);
+          }}
+        />
+      )}
       {message && <p className={message.ok ? "notice ok" : "notice bad"}>{message.text}</p>}
       <button type="submit" className="primary" disabled={saving}>
         <Icon name="save" />

@@ -35,6 +35,7 @@ function addSheet(ws: Worksheet, list: ListDef, items: RecordItem[]) {
     ...list.fields.map((f) => ({ header: f.label, key: f.key, width: Math.max(14, f.label.length + 4) })),
     ...(meter ? [{ header: meter.usageLabel, key: USAGE, width: Math.max(14, meter.usageLabel.length + 4) }] : []),
     ...(duration ? [{ header: duration.label, key: HOURS, width: 10 }] : []),
+    ...(list.photos ? [{ header: "Photos", key: "Fotos", width: 10 }] : []),
     { header: "Entered by", key: "Title", width: 20 },
     { header: "Entered at", key: "_created", width: 20 },
     { header: "Modified", key: "Modificado", width: 12 },
@@ -48,6 +49,7 @@ function addSheet(ws: Worksheet, list: ListDef, items: RecordItem[]) {
     const f = item.fields;
     const row = ws.addRow({
       ...Object.fromEntries(list.fields.map((d) => [d.key, d.type === "date" ? toDate(f[d.key]) : f[d.key]])),
+      Fotos: typeof f.Fotos === "number" ? f.Fotos : 0,
       Title: f.Title,
       _created: toLocalDateTime(item.created),
       Modificado: f.Modificado ? "Yes" : "No",

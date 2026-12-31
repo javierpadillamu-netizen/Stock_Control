@@ -3,7 +3,8 @@ import { LISTS, applies, closingField, durationMinutes, formatDuration, isOpen, 
 import { store } from "../data";
 import { exportToExcel } from "../data/exportExcel";
 import { RecordForm } from "./RecordForm";
-import type { Author } from "../data/store";
+import { photoCount, type Author } from "../data/store";
+import { RecordPhotos } from "./Photos";
 import { authErrorMessage } from "../auth";
 
 function daysAgo(n: number) {
@@ -150,6 +151,7 @@ export function History({ list, author, canEdit }: { list: ListDef; author: Auth
                 </span>
               )}
             </div>
+            {photoCount(it.fields) > 0 && <RecordPhotos list={list} recordId={it.id} count={photoCount(it.fields)} />}
             {canEdit && (
               <button className="link" onClick={() => setEditing(it)}>
                 Edit
