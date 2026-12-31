@@ -38,3 +38,23 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Publica firestore.rules en Firebase, para que las reglas de la base de datos
+  # siempre coincidan con las listas de la app. Necesita el secreto
+  # FIREBASE_SERVICE_ACCOUNT (ver README); sin el, este paso se omite.
+  rules:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Avisar si falta el secreto
+        if: env.FIREBASE_SERVICE_ACCOUNT == ''
+        run: echo "::warning::Falta el secreto FIREBASE_SERVICE_ACCOUNT. Las reglas no se publicaron; pega firestore.rules en Firebase a mano."
+      - name: Publicar reglas
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          PROJECT=$(grep -o 'projectId: "[^"]*"' src/config.ts | cut -d'"' -f2)
+          npx --yes firebase-tools@latest deploy --only firestore:rules --project "$PROJECT" --non-interactive
