@@ -64,6 +64,26 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Fotos de los registros: una por documento, ya comprimida en el telefono (JPEG en base64).
+    // Se agregan junto con el registro o al corregirlo; nadie puede cambiarlas ni borrarlas.
+    match /photos/{foto} {
+      allow read: if puedeVer();
+
+      allow create: if puedeEditar()
+        && request.resource.data.keys().hasOnly(['list', 'recordId', 'data', 'createdBy', 'Title', 'createdAt'])
+        && request.resource.data.list in ['surfaceMonitoring', 'waterQuality']
+        && request.resource.data.recordId is string
+        && request.resource.data.recordId.size() > 0
+        && request.resource.data.recordId.size() <= 64
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 400000
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.Title == perfil().name
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
     // Registros
     match /{lista}/{registro} {
       allow read: if esLista(lista) && puedeVer();

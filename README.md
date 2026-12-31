@@ -10,6 +10,8 @@ Cada persona entra con **su propia cuenta** (correo y contraseña) y lo que pued
 
 Los datos se guardan en **Firebase (Firestore)**, así que todas las personas que abren el link comparten la misma base de datos. Sin configuración, la app corre en **modo demo** y guarda los datos solo en el navegador.
 
+En **Surface Monitoring** y **Water Quality** (solo en Labyrinth y Ponds 5 a 9) se pueden adjuntar hasta **3 fotos** por registro, con la cámara o desde la galería. El teléfono las reduce a 1600 px y las comprime a JPEG (unos 150 a 220 KB) antes de guardarlas en Firestore, cada foto en su propio documento de la colección `photos`, así que no hace falta Firebase Storage ni el plan Blaze. En Records se ven tocando **N photos** en el registro. Para activarlas en otro formulario basta con agregar `photos` (y si hace falta `photosIf`) a su definición en `src/schema.ts` y su clave a la regla de `photos` en `firestore.rules`.
+
 Desde el historial se exporta a Excel una lista, o **todas las listas en un solo archivo** con las mismas hojas y columnas que `Registros Water Stock Pits.xlsx`.
 
 ## Configurar Firebase (una vez)

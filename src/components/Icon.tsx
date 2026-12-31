@@ -17,6 +17,9 @@ const PATHS = {
   save: "M5 3h11l3 3v15H5z M8 3v5h7V3 M8 21v-7h8v7",
   chevron: "M9 6l6 6-6 6",
   back: "M15 6l-6 6 6 6",
+  camera: "M4 8h3l2-3h6l2 3h3v11H4z M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
+  image: "M4 5h16v14H4z M4 16l5-5 4 4 2-2 5 5 M15.5 9.5h.01",
+  close: "M6 6l12 12 M18 6L6 18",
 } as const;
 
 export type IconName = keyof typeof PATHS;

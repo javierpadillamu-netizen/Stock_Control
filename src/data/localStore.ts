@@ -1,5 +1,5 @@
 import type { Fields, ListDef, RecordItem } from "../schema";
-import { inRange, type Store } from "./store";
+import { inRange, newId, type Photo, type Store } from "./store";
 
 // Modo demo: guarda en localStorage del navegador. Sirve para probar la app sin SharePoint.
 const keyFor = (list: ListDef) => `registros:${list.key}`;
@@ -32,8 +32,8 @@ export const localStore: Store = {
       .filter((it) => inRange(it, range))
       .sort((a, b) => b.created.localeCompare(a.created));
   },
-  async create(list, fields: Fields) {
-    const item: RecordItem = { id: crypto.randomUUID(), created: new Date().toISOString(), fields };
+  async create(list, fields: Fields, id?: string) {
+    const item: RecordItem = { id: id ?? newId(), created: new Date().toISOString(), fields };
     write(list, [...read(list), item]);
     return item;
   },
@@ -45,4 +45,34 @@ export const localStore: Store = {
     write(list, items);
     return items[i];
   },
+  newId,
+  async addPhoto(list, recordId, data, by) {
+    const photo: Photo = { id: newId(), recordId, data, by: by.name, created: new Date().toISOString() };
+    const all = readPhotos(list);
+    all.push(photo);
+    photoMemory.set(photosKey(list), all);
+    try {
+      localStorage.setItem(photosKey(list), JSON.stringify(all));
+    } catch {
+      // el navegador guarda poco (unos 5 MB): la foto queda solo en memoria
+    }
+    return photo;
+  },
+  async photos(list, recordId) {
+    return readPhotos(list).filter((p) => p.recordId === recordId);
+  },
 };
+
+// Fotos del modo demo, aparte de los registros
+const photosKey = (list: ListDef) => `fotos:${list.key}`;
+const photoMemory = new Map<string, Photo[]>();
+
+function readPhotos(list: ListDef): Photo[] {
+  try {
+    const raw = localStorage.getItem(photosKey(list));
+    if (raw) return JSON.parse(raw) as Photo[];
+  } catch {
+    // se usa la copia en memoria
+  }
+  return [...(photoMemory.get(photosKey(list)) ?? [])];
+}
